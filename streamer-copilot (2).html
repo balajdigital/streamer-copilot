@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Streamer Copilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0c12;
+    --panel: #12151f;
+    --panel-2: #161a26;
+    --line: #262c3d;
+    --ink: #e7e9f2;
+    --ink-dim: #8890a4;
+    --violet: #8b6bff;
+    --violet-dim: #6a4fd6;
+    --amber: #ffb84d;
+    --green: #3ddc84;
+    --red: #ff5c72;
+    --font-display: 'Chakra Petch', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, rgba(139,107,255,0.10), transparent 45%),
+      radial-gradient(circle at 100% 30%, rgba(255,184,77,0.06), transparent 40%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--font-body);
+    min-height:100vh;
+    padding:32px 20px 80px;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .wrap{max-width:880px;margin:0 auto;}
+
+  /* ---------- HUD HEADER ---------- */
+  .hud-bar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border:1px solid var(--line);
+    background:linear-gradient(180deg, var(--panel-2), var(--panel));
+    padding:14px 18px;
+    border-radius:6px;
+    margin-bottom:28px;
+    position:relative;
+    overflow:hidden;
+  }
+  .hud-bar::before{
+    content:"";
+    position:absolute; inset:0;
+    background:repeating-linear-gradient(90deg, rgba(139,107,255,0.05) 0px, rgba(139,107,255,0.05) 1px, transparent 1px, transparent 26px);
+    pointer-events:none;
+  }
+  .hud-left{display:flex; align-items:center; gap:10px;}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--green); box-shadow:0 0 8px var(--green); animation:pulse 2s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+  .hud-title{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--ink);
+  }
+  .hud-sub{
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--ink-dim);
+    letter-spacing:0.05em;
+  }
+
+  h1{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:clamp(30px, 5vw, 46px);
+    letter-spacing:0.01em;
+    margin:6px 0 6px;
+    line-height:1.05;
+  }
+  h1 span{color:var(--violet);}
+  .tagline{
+    font-family:var(--font-mono);
+    color:var(--ink-dim);
+    font-size:13px;
+    margin:0 0 32px;
+    letter-spacing:0.02em;
+  }
+
+  /* ---------- LOADOUT PANEL ---------- */
+  .panel{
+    border:1px solid var(--line);
+    background:var(--panel);
+    border-radius:8px;
+    padding:24px;
+    position:relative;
+  }
+  .panel-corner{position:absolute; width:14px; height:14px; border-color:var(--violet); opacity:0.6;}
+  .panel-corner.tl{top:-1px;left:-1px;border-top:2px solid;border-left:2px solid;border-top-left-radius:6px;}
+  .panel-corner.tr{top:-1px;right:-1px;border-top:2px solid;border-right:2px solid;border-top-right-radius:6px;}
+  .panel-corner.bl{bottom:-1px;left:-1px;border-bottom:2px solid;border-left:2px solid;border-bottom-left-radius:6px;}
+  .panel-corner.br{bottom:-1px;right:-1px;border-bottom:2px solid;border-right:2px solid;border-bottom-right-radius:6px;}
+
+  .panel-label{
+    font-family:var(--font-display);
+    font-size:12px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--amber);
+    margin-bottom:18px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .panel-label::after{content:""; flex:1; height:1px; background:var(--line);}
+
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px;
+  }
+  @media (max-width:620px){ .grid{grid-template-columns:1fr;} }
+
+  .field{display:flex; flex-direction:column; gap:7px;}
+  .field.full{grid-column:1 / -1;}
+  label{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-dim);
+  }
+  input, select{
+    background:#0d1019;
+    border:1px solid var(--line);
+    color:var(--ink);
+    font-family:var(--font-body);
+    font-size:14.5px;
+    padding:11px 12px;
+    border-radius:5px;
+    outline:none;
+    transition:border-color .15s, box-shadow .15s;
+    width:100%;
+  }
+  input::placeholder{color:#4d5468;}
+  input:focus, select:focus{
+    border-color:var(--violet);
+    box-shadow:0 0 0 3px rgba(139,107,255,0.18);
+  }
+  select{appearance:none; cursor:pointer;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%238890a4'/></svg>");
+    background-repeat:no-repeat; background-position:right 14px center;
+  }
+
+  .cta-row{margin-top:26px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;}
+  button.generate{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:14px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:#0a0c12;
+    background:linear-gradient(180deg, var(--amber), #e69a2e);
+    border:none;
+    padding:14px 26px;
+    border-radius:5px;
+    cursor:pointer;
+    box-shadow:0 0 0 1px rgba(255,184,77,0.4), 0 10px 24px -10px rgba(255,184,77,0.55);
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  button.generate:hover{transform:translateY(-1px); box-shadow:0 0 0 1px rgba(255,184,77,0.55), 0 14px 28px -10px rgba(255,184,77,0.65);}
+  button.generate:active{transform:translateY(0);}
+  button.generate:focus-visible{outline:2px solid var(--ink); outline-offset:3px;}
+
+  .hint{font-family:var(--font-mono); font-size:11.5px; color:var(--ink-dim);}
+
+  /* ---------- RESULTS ---------- */
+  #results{margin-top:26px; display:none;}
+  #results.show{display:block; animation:rise .35s ease both;}
+  @keyframes rise{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);}}
+
+  .brief-header{
+    display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap;
+    margin-bottom:16px;
+    border-bottom:1px dashed var(--line);
+    padding-bottom:14px;
+  }
+  .brief-title{font-family:var(--font-display); font-weight:700; font-size:19px; letter-spacing:0.02em;}
+  .brief-title em{color:var(--violet); font-style:normal;}
+  .brief-meta{font-family:var(--font-mono); font-size:11px; color:var(--ink-dim);}
+
+  .stat-row{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));
+    gap:12px;
+    margin-bottom:22px;
+  }
+  .stat{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:12px 14px;
+  }
+  .stat .k{font-family:var(--font-mono); font-size:10.5px; color:var(--ink-dim); text-transform:uppercase; letter-spacing:0.08em;}
+  .stat .v{font-family:var(--font-display); font-size:16px; font-weight:600; margin-top:4px; color:var(--green);}
+
+  .objectives{display:flex; flex-direction:column; gap:12px;}
+  .objective{
+    display:flex; gap:14px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-left:3px solid var(--violet);
+    border-radius:6px;
+    padding:14px 16px;
+  }
+  .obj-tag{
+    font-family:var(--font-mono);
+    font-size:10px;
+    color:var(--violet);
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    min-width:96px;
+    padding-top:2px;
+  }
+  .obj-body h3{
+    font-family:var(--font-display);
+    font-size:14.5px;
+    margin:0 0 5px;
+    font-weight:600;
+    letter-spacing:0.01em;
+  }
+  .obj-body p{
+    margin:0;
+    font-size:13.5px;
+    line-height:1.55;
+    color:#c3c7d6;
+  }
+
+  .script-box{
+    margin-top:20px;
+    background:#0d1019;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:14px 16px;
+  }
+  .script-box .k{font-family:var(--font-mono); font-size:10.5px; color:var(--amber); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px;}
+  .script-box p{margin:0; font-family:var(--font-mono); font-size:13px; color:var(--ink); line-height:1.6;}
+
+  footer{
+    text-align:center;
+    margin-top:36px;
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    color:#4d5468;
+    letter-spacing:0.05em;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hud-bar">
+    <div class="hud-left">
+      <div class="dot"></div>
+      <div class="hud-title">System Online</div>
+    </div>
+    <div class="hud-sub">COPILOT v1.0 // BUILD LOADOUT</div>
+  </div>
+
+  <h1>Streamer <span>Copilot</span></h1>
+  <p class="tagline">// input your loadout below to generate a stream plan</p>
+
+  <div class="panel">
+    <span class="panel-corner tl"></span><span class="panel-corner tr"></span>
+    <span class="panel-corner bl"></span><span class="panel-corner br"></span>
+
+    <div class="panel-label">Loadout</div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="name">Streamer Name</label>
+        <input id="name" type="text" placeholder="e.g. NovaPixel">
+      </div>
+      <div class="field">
+        <label for="game">Current Game</label>
+        <input id="game" type="text" placeholder="e.g. Valorant">
+      </div>
+      <div class="field">
+        <label for="viewers">Average Viewers</label>
+        <input id="viewers" type="number" min="0" placeholder="e.g. 12">
+      </div>
+      <div class="field">
+        <label for="goal">Stream Goal</label>
+        <select id="goal">
+          <option value="affiliate">Reach Affiliate / Partner</option>
+          <option value="engagement">Boost Chat Engagement</option>
+          <option value="community">Build a Loyal Community</option>
+          <option value="consistency">Improve Consistency</option>
+          <option value="growth">Grow Total Viewership</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="type">Stream Type</label>
+        <select id="type">
+          <option value="competitive">Competitive / Ranked FPS</option>
+          <option value="variety">Variety Gaming</option>
+          <option value="justchatting">Just Chatting</option>
+          <option value="speedrun">Speedrunning</option>
+          <option value="coop">Co-op / Social</option>
+          <option value="creative">Music / Art / Creative</option>
+          <option value="educational">Educational / Tutorial</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="challenge">Biggest Challenge Right Now</label>
+        <select id="challenge">
+          <option value="viewers">Getting More Viewers</option>
+          <option value="chat">Getting People to Chat</option>
+          <option value="retention">Keeping Viewers</option>
+          <option value="followers">Growing Followers</option>
+          <option value="social">Growing on Social Media</option>
+          <option value="branding">Improving My Branding</option>
+          <option value="consistency_challenge">Being Consistent</option>
+          <option value="unknown">I Don't Know Yet</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="duration">Stream Duration</label>
+        <select id="duration">
+          <option value="short">Under 2 Hours</option>
+          <option value="medium" selected>2–4 Hours</option>
+          <option value="long">4–6 Hours</option>
+          <option value="marathon">6+ Hours</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="frequency">Streaming Frequency</label>
+        <select id="frequency">
+          <option value="rare">1x / Week</option>
+          <option value="regular" selected>2–3x / Week</option>
+          <option value="frequent">4–5x / Week</option>
+          <option value="daily">6–7x / Week</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="cta-row">
+      <button class="generate" onclick="generatePlan()">Generate My Plan</button>
+      <span class="hint">// takes &lt;1s, no data leaves this page</span>
+    </div>
+  </div>
+
+  <div id="results" class="panel">
+    <span class="panel-corner tl"></span><span class="panel-corner tr"></span>
+    <span class="panel-corner bl"></span><span class="panel-corner br"></span>
+    <div id="results-inner"></div>
+  </div>
+
+  <footer>STREAMER COPILOT // GENERATED CLIENT-SIDE // NO ACCOUNT REQUIRED</footer>
+</div>
+
+<script>
+const GOAL_LABEL = {
+  affiliate: "Reach Affiliate / Partner",
+  engagement: "Boost Chat Engagement",
+  community: "Build a Loyal Community",
+  consistency: "Improve Consistency",
+  growth: "Grow Total Viewership"
+};
+
+const TYPE_LABEL = {
+  competitive: "Competitive / Ranked FPS",
+  variety: "Variety Gaming",
+  justchatting: "Just Chatting",
+  speedrun: "Speedrunning",
+  coop: "Co-op / Social",
+  creative: "Music / Art / Creative",
+  educational: "Educational / Tutorial"
+};
+
+const DURATION_META = {
+  short:    { label: "Under 2 Hours", hours: 1.5 },
+  medium:   { label: "2–4 Hours",     hours: 3   },
+  long:     { label: "4–6 Hours",     hours: 5   },
+  marathon: { label: "6+ Hours",      hours: 7   }
+};
+
+const FREQUENCY_META = {
+  rare:     { label: "1x / Week",    times: 1   },
+  regular:  { label: "2–3x / Week",  times: 2.5 },
+  frequent: { label: "4–5x / Week",  times: 4.5 },
+  daily:    { label: "6–7x / Week",  times: 6.5 }
+};
+
+const DURATION_TIP = {
+  short: "Since sessions run under 2 hours, skip the slow warm-up — get into the main content within the first 5 minutes so you're not spending a third of the stream on setup.",
+  medium: "A 2–4 hour session has room for a clear arc: a short warm-up, one main block, and a wind-down where you recap the stream's best moment before signing off.",
+  long: "At 4–6 hours, build in one deliberate mid-stream reset — a 5-minute 'brb' break — so energy (yours and chat's) doesn't flatline in hour three.",
+  marathon: "At 6+ hours, structure the stream in distinct blocks (a game, then a chat segment, then something else) so it plays like several mini-streams back to back rather than one long grind."
+};
+
+const FREQUENCY_TIP = {
+  rare: "Streaming once a week means each session has to do double duty as a discovery moment — post a clear 'going live' reminder a few hours ahead so people don't miss the only window.",
+  regular: "At 2–3x a week you have enough room to build a real pattern (e.g. ranked on Tuesdays, variety on Saturdays) without it turning into a grind.",
+  frequent: "At 4–5x a week, protect one true day off — announced, not just taken — so regulars don't wonder if something's wrong when you're not live.",
+  daily: "Streaming daily or near-daily is a marathon, not a sprint — keep at least one lighter, low-prep format in the rotation so burnout doesn't quietly creep in and flatten your energy on camera."
+};
+
+const CONTENT_STRATEGY = {
+  competitive: "Open every session with a 5-minute warm-up VOD review of your last ranked loss — it gives early viewers a reason to stay and shows improvement over time.",
+  variety: "Anchor each week around one 'main' game with 2-3 sessions, and reserve one wildcard day for something new. Predictability plus novelty keeps both regulars and browsers engaged.",
+  justchatting: "Structure the stream loosely around 3-4 talking points or a running Q&A queue. Silence is the enemy here — keep chat commands (like a topic wheel) ready to fill lulls.",
+  speedrun: "Pin a visible personal-best timer and split comparison. Narrate route decisions out loud; viewers who don't run the game still stay for the tension.",
+  coop: "Recruit 1-2 recurring co-stream partners so viewers know who to expect. Cross-raid at the end of each session to trade audiences.",
+  creative: "Timelapse or replay the first 10 minutes of the piece at the top of stream so latecomers see the starting point, then narrate decisions as you go.",
+  educational: "Open with the single takeaway viewers will leave with, then build toward it. Treat chat questions as the outline — let them steer the pacing."
+};
+
+const GROWTH_LEVER = {
+  affiliate: "Affiliate math is about hours and average viewers, not spikes. Commit to a fixed weekly schedule and post it everywhere your audience already is.",
+  engagement: "Install a simple chat-triggered command (poll, sound, or on-screen reaction) that costs viewers nothing to use — low-effort participation compounds into loyalty.",
+  community: "Start a lightweight after-stream ritual — a Discord thread, a 'clip of the day', or a shoutout to the most active chatter — so the community exists outside the live window.",
+  consistency: "Pick the smallest schedule you can actually keep for 8 straight weeks, even if it's just 2 days. A kept promise beats an ambitious one you break.",
+  growth: "Clip your best 30-60 seconds within an hour of streaming and post it as a vertical short — discovery now happens off-platform first."
+};
+
+const buildCadenceNote = (viewers, weeklyHours, frequencyKey) => {
+  let base;
+  if (viewers < 5) base = "At this size, focus on being findable — raid small streamers in your game after your session ends, and be generous with follows in return.";
+  else if (viewers < 25) base = "You're past the cold-start phase. Prioritize a repeatable weekly rhythm over experimenting with new formats.";
+  else if (viewers < 100) base = "Your core audience is forming — name them (a community nickname helps), and start delegating small mod/community tasks to trusted regulars.";
+  else base = "You have real reach — consider a recurring guest slot or collab format to keep growth compounding beyond your own audience.";
+
+  let load;
+  if (weeklyHours < 3) load = ` You're currently putting in around ${weeklyHours} hours a week live — that's a light footprint, so treat it as a floor to build from rather than a ceiling to protect.`;
+  else if (weeklyHours <= 12) load = ` At roughly ${weeklyHours} hours a week live, you're in a sustainable range — the priority now is repetition of the same slot, not adding more hours.`;
+  else load = ` At around ${weeklyHours} hours a week live, hours aren't your constraint — burnout is. Watch for dips in your own energy on stream before they show up in your viewer numbers.`;
+
+  return base + load;
+};
+
+const growthLeverModifier = (goal, frequencyKey, weeklyHours) => {
+  if (goal === 'affiliate' && (frequencyKey === 'rare')) {
+    return " At once-a-week, affiliate's stream-day requirement will take a while to clear — if your schedule allows, moving to even 2x/week roughly halves the timeline.";
+  }
+  if (goal === 'growth' && weeklyHours < 3) {
+    return " With a light weekly footprint, clips have to work harder than the live stream itself — treat every session as raw material for 2-3 short clips, not just a broadcast.";
+  }
+  if (goal === 'consistency' && frequencyKey === 'daily') {
+    return " You're already streaming near-daily, so 'consistency' likely means consistent quality and energy per session, not more days — protect your prep time between streams.";
+  }
+  return "";
+};
+
+const CHALLENGE_LABEL = {
+  viewers: "Getting More Viewers",
+  chat: "Getting People to Chat",
+  retention: "Keeping Viewers",
+  followers: "Growing Followers",
+  social: "Growing on Social Media",
+  branding: "Improving My Branding",
+  consistency_challenge: "Being Consistent",
+  unknown: "Not Sure Yet"
+};
+
+const CHALLENGE_FIX = {
+  viewers: "Discovery, not talent, is usually the bottleneck. Show up in game-specific Discords and category browse pages at the same time each day so the algorithm and real people learn when to find you.",
+  chat: "Silence is a UX problem, not a personality problem. Ask closed, low-effort questions ('A or B?') instead of open ones, and react visibly the moment someone answers — that visible payoff is what teaches chat to keep talking.",
+  retention: "Retention lives in the first 90 seconds. Open with something already in motion (a goal, a countdown, a bit) instead of a cold 'hey chat' — viewers decide to stay before you finish your intro.",
+  followers: "Make the follow mean something concrete — a raffle entry, a name in a rotating list, a sound effect — rather than asking for it as a favor. People act on incentives faster than requests.",
+  social: "Treat one short clip per stream as the real deliverable, not the stream itself. Post it within an hour while the moment is still findable in your own memory and chat's.",
+  branding: "Pick one visual anchor — a color, a phrase, a recurring emote — and repeat it everywhere (panels, thumbnails, overlays) before adding anything new. Consistency reads as branding faster than originality does.",
+  consistency_challenge: "Shrink the commitment until it's impossible to break — even one 60-minute slot, same day, every week — and only expand once it's automatic.",
+  unknown: "Spend one week just watching your own VODs back at 2x speed and noting the exact second viewers drop off. The pattern will point at the real problem faster than guessing will."
+};
+
+const getChallengeFix = (challenge, durationKey, frequencyKey, weeklyHours) => {
+  const base = CHALLENGE_FIX[challenge];
+
+  if (challenge === 'consistency_challenge') {
+    if (frequencyKey === 'rare') {
+      return "Once a week is a fragile cadence — one skipped week can feel like quitting to your audience. If you can, add a single low-prep second day (even a shorter, casual one) so the schedule has redundancy built in.";
+    }
+    if (frequencyKey === 'daily') {
+      return "You're already streaming near-daily, so the consistency problem probably isn't frequency — it's likely start-time drift or burnout-driven cancellations. Lock a single go-live time and protect it harder than the day itself.";
+    }
+    return base;
+  }
+
+  if (challenge === 'retention') {
+    if (durationKey === 'long' || durationKey === 'marathon') {
+      return "Long-session retention usually leaks in the middle, not the start. Add a visible mid-stream marker (a goal, a segment change, a mini-game) around the halfway point to re-hook viewers who drifted.";
+    }
+    if (durationKey === 'short') {
+      return "With shorter sessions, every minute is expensive — cut any 'settling in' time entirely and open already mid-action so there's no low-energy stretch for viewers to click away during.";
+    }
+    return base;
+  }
+
+  if (challenge === 'viewers' && weeklyHours < 3) {
+    return "Discovery is partly a volume game, and your current footprint is light. Before changing content, try adding one more session a week in the same category/time slot — more live hours in front of the category browse page compounds faster than most content tweaks.";
+  }
+
+  return base;
+};
+
+const SCRIPT_LINE = {
+  affiliate: "Hey chat, if you're enjoying this, a follow costs nothing and helps me hit affiliate — that's the whole goal this month.",
+  engagement: "Drop a one-word answer in chat and I'll read the first ten out loud.",
+  community: "If this is your first time here, say where you're watching from — I read every one.",
+  consistency: "I'm live every [day/time] no matter what — set a reminder so you don't miss the next one.",
+  growth: "If this clip's better than what you usually see, share it with one person — that's how this channel grows."
+};
+
+function esc(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function generatePlan(){
+  const name = document.getElementById('name').value.trim() || "Streamer";
+  const game = document.getElementById('game').value.trim() || "your game";
+  const viewersRaw = document.getElementById('viewers').value;
+  const viewers = viewersRaw === '' ? 0 : Math.max(0, parseInt(viewersRaw, 10) || 0);
+  const goal = document.getElementById('goal').value;
+  const type = document.getElementById('type').value;
+  const challenge = document.getElementById('challenge').value;
+  const durationKey = document.getElementById('duration').value;
+  const frequencyKey = document.getElementById('frequency').value;
+
+  const durationHours = DURATION_META[durationKey].hours;
+  const timesPerWeek = FREQUENCY_META[frequencyKey].times;
+  const weeklyHours = Math.round(durationHours * timesPerWeek * 2) / 2;
+
+  const contentText = `${CONTENT_STRATEGY[type]} ${DURATION_TIP[durationKey]}`;
+  const growthText = `${GROWTH_LEVER[goal]}${growthLeverModifier(goal, frequencyKey, weeklyHours)}`;
+  const cadenceText = `${FREQUENCY_TIP[frequencyKey]} ${buildCadenceNote(viewers, weeklyHours, frequencyKey)}`;
+  const blockerText = getChallengeFix(challenge, durationKey, frequencyKey, weeklyHours);
+
+  const html = `
+    <div class="panel-label">Mission Briefing</div>
+    <div class="brief-header">
+      <div class="brief-title">Plan for <em>${esc(name)}</em></div>
+      <div class="brief-meta">GENERATED // ${new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})}</div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat"><div class="k">Game</div><div class="v">${esc(game)}</div></div>
+      <div class="stat"><div class="k">Avg Viewers</div><div class="v">${viewers}</div></div>
+      <div class="stat"><div class="k">Weekly Hours Live</div><div class="v">~${weeklyHours}</div></div>
+      <div class="stat"><div class="k">Primary Goal</div><div class="v">${esc(GOAL_LABEL[goal])}</div></div>
+    </div>
+
+    <div class="objectives">
+      <div class="objective" style="border-left-color: var(--red);">
+        <div class="obj-tag" style="color: var(--red);">Blocker</div>
+        <div class="obj-body">
+          <h3>Right now: ${esc(CHALLENGE_LABEL[challenge])}</h3>
+          <p>${blockerText}</p>
+        </div>
+      </div>
+      <div class="objective">
+        <div class="obj-tag">Content</div>
+        <div class="obj-body">
+          <h3>Format for ${esc(TYPE_LABEL[type])}, ${esc(DURATION_META[durationKey].label)}</h3>
+          <p>${contentText}</p>
+        </div>
+      </div>
+      <div class="objective">
+        <div class="obj-tag">Cadence</div>
+        <div class="obj-body">
+          <h3>Streaming ${esc(FREQUENCY_META[frequencyKey].label)}</h3>
+          <p>${cadenceText}</p>
+        </div>
+      </div>
+      <div class="objective">
+        <div class="obj-tag">Growth Lever</div>
+        <div class="obj-body">
+          <h3>Toward: ${esc(GOAL_LABEL[goal])}</h3>
+          <p>${growthText}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="script-box">
+      <div class="k">Say this on stream tonight</div>
+      <p>"${SCRIPT_LINE[goal]}"</p>
+    </div>
+  `;
+
+  const results = document.getElementById('results');
+  document.getElementById('results-inner').innerHTML = html;
+  results.classList.add('show');
+  results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+</script>
+</body>
+</html>
